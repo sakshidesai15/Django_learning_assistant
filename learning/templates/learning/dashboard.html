@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Learning Platform</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .navigation {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1.1em;
+            color: #666;
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .progress-section {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .progress-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .progress-item:last-child {
+            border-bottom: none;
+        }
+
+        .progress-info {
+            flex: 1;
+        }
+
+        .progress-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .progress-subtitle {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .progress-bar {
+            width: 200px;
+            height: 8px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-left: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-percentage {
+            margin-left: 15px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .recent-activity {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .activity-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .activity-subtitle {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .activity-time {
+            color: #999;
+            font-size: 0.85em;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2em;
+            padding: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .progress-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .progress-bar {
+                width: 100%;
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Learning Dashboard</h1>
+            <p>Track your progress and insights</p>
+        </div>
+
+        <div class="navigation">
+            <a href="/" class="nav-link">Subjects</a>
+            <a href="/topics/" class="nav-link">Topics</a>
+            <a href="/resources/" class="nav-link">Resources</a>
+            <a href="/dashboard/" class="nav-link active">Dashboard</a>
+        </div>
+
+        <div id="loading" class="loading">Loading dashboard...</div>
+        
+        <div id="dashboard-content" style="display: none;">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalSubjects">0</div>
+                    <div class="stat-label">Subjects Available</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="completedTopics">0</div>
+                    <div class="stat-label">Topics Available</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalResources">0</div>
+                    <div class="stat-label">Total Resources</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="hoursLearned">0</div>
+                    <div class="stat-label">Hours of Content</div>
+                </div>
+            </div>
+
+            <div class="charts-section">
+                <div class="chart-container">
+                    <div class="chart-title">Learning Progress by Subject</div>
+                    <canvas id="subjectChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Weekly Learning Activity</div>
+                    <canvas id="activityChart"></canvas>
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <div class="chart-title">Subject Progress</div>
+                <div id="subject-progress">
+                    <!-- Progress items will be dynamically loaded -->
+                </div>
+            </div>
+
+            <div class="recent-activity">
+                <div class="chart-title">Recent Activity</div>
+                <div class="activity-item">
+                    <div class="activity-icon">JS</div>
+                    <div class="activity-content">
+                        <div class="activity-title">Completed JavaScript Basics</div>
+                        <div class="activity-subtitle">Web Development Topic</div>
+                        <div class="activity-time">2 hours ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon">PY</div>
+                    <div class="activity-content">
+                        <div class="activity-title">Started Python for Data Science</div>
+                        <div class="activity-subtitle">Data Science Topic</div>
+                        <div class="activity-time">5 hours ago</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon">RE</div>
+                    <div class="activity-content">
+                        <div class="activity-title">React Components Tutorial</div>
+                        <div class="activity-subtitle">Web Development Resource</div>
+                        <div class="activity-time">Yesterday</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-icon">ML</div>
+                    <div class="activity-content">
+                        <div class="activity-title">Machine Learning Basics</div>
+                        <div class="activity-subtitle">Data Science Topic</div>
+                        <div class="activity-time">2 days ago</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let subjectChart, activityChart;
+
+        async function loadDashboardData() {
+            try {
+                // Load basic statistics (the way that was working before)
+                const [subjectsResponse, topicsResponse, resourcesResponse] = await Promise.all([
+                    fetch(`${API_BASE}/api/subjects/`),
+                    fetch(`${API_BASE}/api/topics/`),
+                    fetch(`${API_BASE}/api/resources/`)
+                ]);
+
+                const subjects = await subjectsResponse.json();
+                const topics = await topicsResponse.json();
+                const resources = await resourcesResponse.json();
+
+                // Extract data arrays
+                const subjectsData = subjects.results || subjects;
+                const topicsData = topics.results || topics;
+                const resourcesData = resources.results || resources;
+
+                // Update statistics with REAL data
+                document.getElementById('totalSubjects').textContent = subjectsData.length;
+                document.getElementById('completedTopics').textContent = topicsData.length;
+                document.getElementById('totalResources').textContent = resourcesData.length;
+                
+                // Calculate total estimated hours from all resources
+                const totalMinutes = resourcesData.reduce((sum, resource) => {
+                    return sum + (resource.estimated_time_minutes || 30);
+                }, 0);
+                document.getElementById('hoursLearned').textContent = Math.round(totalMinutes / 60);
+
+                // Update progress bars with real subject data
+                updateRealSubjectProgress(subjectsData, topicsData, resourcesData);
+
+                // Try to load authenticated user data
+                try {
+                    const progressResponse = await fetch(`${API_BASE}/api/progress/dashboard/`);
+                    if (progressResponse.ok) {
+                        const progressData = await progressResponse.json();
+                        updateDashboardWithUserData(progressData);
+                    }
+                } catch (error) {
+                    console.log('User not authenticated, showing platform data');
+                }
+
+                initializeCharts(subjectsData, resourcesData);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('dashboard-content').style.display = 'block';
+            } catch (error) {
+                document.getElementById('loading').innerHTML = `
+                    <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
+                        Error loading dashboard: ${error.message}<br>
+                        Make sure your Django server is running at ${API_BASE}
+                    </div>
+                `;
+            }
+        }
+
+        function updateRealSubjectProgress(subjectsData, topicsData, resourcesData) {
+            const progressContainer = document.getElementById('subject-progress');
+            
+            const subjectProgress = subjectsData.map(subject => {
+                // Get topics for this subject
+                const subjectTopics = topicsData.filter(topic => 
+                    topic.subject === subject.id || topic.subject_name === subject.name
+                );
+                
+                // Get resources for this subject's topics
+                const subjectResources = resourcesData.filter(resource => {
+                    const resourceTopicIds = subjectTopics.map(t => t.id);
+                    return resourceTopicIds.includes(resource.topic);
+                });
+                
+                return {
+                    subject: subject.name,
+                    total_resources: subjectResources.length,
+                    completed_resources: 0,
+                    completion_percentage: 0
+                };
+            });
+            
+            progressContainer.innerHTML = subjectProgress.map(item => `
+                <div class="progress-item">
+                    <div class="progress-info">
+                        <div class="progress-title">${item.subject}</div>
+                        <div class="progress-subtitle">${item.total_resources} resources available</div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${item.completion_percentage}%"></div>
+                    </div>
+                    <div class="progress-percentage">${item.completion_percentage}% completed</div>
+                </div>
+            `).join('');
+        }
+
+        function updateDashboardWithUserData(data) {
+            if (data.subject_progress && data.subject_progress.length > 0) {
+                const progressContainer = document.getElementById('subject-progress');
+                progressContainer.innerHTML = data.subject_progress.map(item => `
+                    <div class="progress-item">
+                        <div class="progress-info">
+                            <div class="progress-title">${item.subject}</div>
+                            <div class="progress-subtitle">${item.completed_resources} of ${item.total_resources} resources completed</div>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${item.completion_percentage}%"></div>
+                        </div>
+                        <div class="progress-percentage">${item.completion_percentage}%</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function initializeCharts(subjectsData, resourcesData) {
+            // Calculate real resource counts per subject for the chart
+            const chartLabels = subjectsData.map(s => s.name);
+            const chartData = subjectsData.map(subject => {
+                return resourcesData.filter(resource => {
+                    return resource.topic_subject_name === subject.name || 
+                           (resource.topic && resource.topic.toString() === subject.id.toString());
+                }).length;
+            });
+
+            // Subject Progress Chart with real data
+            const subjectCtx = document.getElementById('subjectChart').getContext('2d');
+            subjectChart = new Chart(subjectCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        data: chartData,
+                        backgroundColor: [
+                            '#667eea',
+                            '#764ba2',
+                            '#f093fb',
+                            '#f5576c'
+                        ],
+                        borderWidth: 3,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Weekly Activity Chart
+            const activityCtx = document.getElementById('activityChart').getContext('2d');
+            activityChart = new Chart(activityCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Resources Completed',
+                        data: [0, 0, 0, 0, 0, 0, 0],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#667eea',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 3,
+                        pointRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#f0f0f0'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: '#f0f0f0'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        window.onload = loadDashboardData;
+    </script>
+</body>
+</html>

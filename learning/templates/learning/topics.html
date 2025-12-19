@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topics - Learning Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .navigation {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .filters {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-select, .search-input {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 20px;
+            background: white;
+            outline: none;
+        }
+
+        .topics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+        }
+
+        .topic-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .topic-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .topic-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .topic-title {
+            font-size: 1.4em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .topic-meta {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .meta-badge {
+            background: #f8f9ff;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            color: #667eea;
+        }
+
+        .difficulty-bar {
+            width: 100%;
+            height: 8px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .difficulty-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #FFC107, #FF5722);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .difficulty-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .view-resources-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 0.9em;
+        }
+
+        .view-resources-btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2em;
+            padding: 40px;
+        }
+
+        .prerequisites {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Learning Topics</h1>
+            <p>Browse topics by difficulty and subject</p>
+        </div>
+
+        <div class="navigation">
+            <a href="/" class="nav-link">Subjects</a>
+            <a href="/topics/" class="nav-link active">Topics</a>
+            <a href="/resources/" class="nav-link">Resources</a>
+            <a href="/dashboard/" class="nav-link">Dashboard</a>
+        </div>
+
+        <div class="filters">
+            <input type="text" class="search-input" id="searchInput" placeholder="Search topics..." oninput="filterTopics()">
+            <select class="filter-select" id="subjectFilter" onchange="filterTopics()">
+                <option value="">All Subjects</option>
+            </select>
+            <select class="filter-select" id="difficultyFilter" onchange="filterTopics()">
+                <option value="">Any Difficulty</option>
+                <option value="1-3">Beginner (1-3)</option>
+                <option value="4-6">Intermediate (4-6)</option>
+                <option value="7-10">Advanced (7-10)</option>
+            </select>
+        </div>
+
+        <div id="loading" class="loading">Loading topics...</div>
+        <div id="topics-container" class="topics-grid" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let allTopics = [];
+        let subjects = [];
+
+        async function loadData() {
+            try {
+                const [topicsResponse, subjectsResponse] = await Promise.all([
+                    fetch(`${API_BASE}/api/topics/`),
+                    fetch(`${API_BASE}/api/subjects/`)
+                ]);
+
+                const topicsData = await topicsResponse.json();
+                const subjectsData = await subjectsResponse.json();
+
+                allTopics = topicsData.results || topicsData;
+                subjects = subjectsData.results || subjectsData;
+
+                const subjectFilter = document.getElementById('subjectFilter');
+                subjects.forEach(subject => {
+                    const option = document.createElement('option');
+                    option.value = subject.name;
+                    option.textContent = subject.name;
+                    subjectFilter.appendChild(option);
+                });
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const subjectId = urlParams.get('subject');
+                if (subjectId) {
+                    const subject = subjects.find(s => s.id == subjectId);
+                    if (subject) {
+                        subjectFilter.value = subject.name;
+                    }
+                }
+
+                displayTopics(allTopics);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('topics-container').style.display = 'grid';
+            } catch (error) {
+                document.getElementById('loading').innerHTML = `
+                    <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
+                        Error loading topics: ${error.message}<br>
+                        Make sure your Django server is running at ${API_BASE}
+                    </div>
+                `;
+            }
+        }
+
+        function displayTopics(topics) {
+            const container = document.getElementById('topics-container');
+            
+            if (topics.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: white; padding: 40px;">No topics found</div>';
+                return;
+            }
+
+            container.innerHTML = topics.map(topic => `
+                <div class="topic-card">
+                    <div class="topic-title">${topic.name}</div>
+                    <div class="topic-meta">
+                        <span class="meta-badge">${topic.subject_name || topic.subject || 'Unknown Subject'}</span>
+                        <span class="meta-badge">Level ${topic.difficulty_level || 1}/10</span>
+                        <span class="meta-badge">${topic.estimated_hours || 0}h</span>
+                    </div>
+                    <div class="difficulty-bar">
+                        <div class="difficulty-fill" style="width: ${(topic.difficulty_level || 1) * 10}%"></div>
+                    </div>
+                    <div class="difficulty-label">
+                        Difficulty: ${getDifficultyLabel(topic.difficulty_level || 1)}
+                    </div>
+                    <a href="/resources/?topic=${topic.id}" class="view-resources-btn">View Resources</a>
+                </div>
+            `).join('');
+        }
+
+        function getDifficultyLabel(level) {
+            if (level <= 3) return 'Beginner';
+            if (level <= 6) return 'Intermediate';
+            return 'Advanced';
+        }
+
+        function filterTopics() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const selectedSubject = document.getElementById('subjectFilter').value;
+            const selectedDifficulty = document.getElementById('difficultyFilter').value;
+
+            let filtered = allTopics.filter(topic => {
+                const matchesSearch = !searchTerm || 
+                    topic.name.toLowerCase().includes(searchTerm) ||
+                    (topic.subject_name && topic.subject_name.toLowerCase().includes(searchTerm)) ||
+                    (topic.subject && topic.subject.toLowerCase().includes(searchTerm));
+
+                const matchesSubject = !selectedSubject || 
+                    topic.subject_name === selectedSubject || 
+                    topic.subject === selectedSubject;
+
+                let matchesDifficulty = true;
+                if (selectedDifficulty) {
+                    const difficulty = topic.difficulty_level || 1;
+                    if (selectedDifficulty === '1-3') {
+                        matchesDifficulty = difficulty >= 1 && difficulty <= 3;
+                    } else if (selectedDifficulty === '4-6') {
+                        matchesDifficulty = difficulty >= 4 && difficulty <= 6;
+                    } else if (selectedDifficulty === '7-10') {
+                        matchesDifficulty = difficulty >= 7 && difficulty <= 10;
+                    }
+                }
+
+                return matchesSearch && matchesSubject && matchesDifficulty;
+            });
+
+            displayTopics(filtered);
+        }
+
+        window.onload = loadData;
+</script>
+</body>
+</html>

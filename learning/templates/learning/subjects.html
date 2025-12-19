@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subjects - Learning Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .navigation {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .subjects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .subject-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .subject-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .subject-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .subject-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .subject-stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .stat-badge {
+            background: #f8f9ff;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            color: #667eea;
+        }
+
+        .subject-description {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .view-topics-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .view-topics-btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2em;
+            padding: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Learning Subjects</h1>
+            <p>Explore different areas of knowledge</p>
+        </div>
+
+        <div class="navigation">
+            <a href="/" class="nav-link active">Subjects</a>
+            <a href="/topics/" class="nav-link">Topics</a>
+            <a href="/resources/" class="nav-link">Resources</a>
+            <a href="/dashboard/" class="nav-link">Dashboard</a>
+        </div>
+
+        <div id="loading" class="loading">Loading subjects...</div>
+        <div id="subjects-container" class="subjects-grid" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        async function loadSubjects() {
+            try {
+                const response = await fetch(`${API_BASE}/api/subjects/`);
+                const data = await response.json();
+                const subjects = data.results || data;
+
+                const container = document.getElementById('subjects-container');
+                const loading = document.getElementById('loading');
+
+                if (subjects.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; color: white; padding: 40px;">No subjects available</div>';
+                } else {
+                    container.innerHTML = subjects.map(subject => `
+                        <div class="subject-card">
+                            <div class="subject-title">${subject.name}</div>
+                            <div class="subject-stats">
+                                <span class="stat-badge">${subject.topics_count || 0} Topics</span>
+                                <span class="stat-badge">Active</span>
+                            </div>
+                            <div class="subject-description">
+                                ${subject.description || 'Explore this subject to learn more'}
+                            </div>
+                            <a href="/topics/?subject=${subject.id}" class="view-topics-btn">View Topics</a>
+                        </div>
+                    `).join('');
+                }
+
+                loading.style.display = 'none';
+                container.style.display = 'grid';
+            } catch (error) {
+                document.getElementById('loading').innerHTML = `
+                    <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
+                        Error loading subjects: ${error.message}<br>
+                        Make sure your Django server is running at ${API_BASE}
+                    </div>
+                `;
+            }
+        }
+
+        window.onload = loadSubjects;
+    </script>
+</body>
+</html>
